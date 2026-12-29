@@ -9,8 +9,9 @@ async function logIn(page: Page, username: string) {
 async function book(page: Page, room: string, from: string, length: string) {
   const form = page.getByRole("form");
   const tomorrow = new Date(Date.now() + 86_400_000);
-  await form.getByLabel("Room").selectOption({ label: room });
-  await form.getByLabel("Date").fill(tomorrow.toLocaleDateString("en-CA"));
+  await form.locator("label", { hasText: room }).click();
+  if (tomorrow.getDate() === 1) await form.getByRole("button", { name: "Next month" }).click();
+  await form.locator("label", { has: page.locator(`[value="${tomorrow.toLocaleDateString("en-CA")}"]`) }).click();
   await form.locator("label", { hasText: from }).click();
   await form.locator("label", { hasText: length }).click();
   await form.getByRole("button", { name: "Book room" }).click();
@@ -24,7 +25,7 @@ test("student1 books a room, sees it in the list, and an overlap is rolled back"
 
   const form = page.getByRole("form");
   const bookings = page.getByRole("region", { name: "Your bookings" }).getByRole("listitem");
-  await book(page, "B 204 (10 seats)", "10:00", "1 hour");
+  await book(page, "B 204", "10:00", "1 hour");
   await expect(form.getByRole("status")).toContainText("Room booked");
   await expect(bookings.filter({ hasText: "10:00 to 11:00" })).toContainText("B 204");
   await expect(bookings.filter({ hasText: "10:00 to 11:00" })).toContainText("pending");
@@ -34,7 +35,7 @@ test("student1 books a room, sees it in the list, and an overlap is rolled back"
     if (route.request().method() === "POST") await new Promise((done) => setTimeout(done, 500));
     await route.continue();
   });
-  await book(page, "B 204 (10 seats)", "09:00", "2 hours");
+  await book(page, "B 204", "09:00", "2 hours");
   await expect(bookings.filter({ hasText: "09:00 to 11:00" })).toContainText("Saving");
   await expect(form.getByRole("alert")).toContainText("Time slot overlaps with an existing booking");
   await expect(bookings).toHaveCount(1);
@@ -46,7 +47,7 @@ test("a new student signs up and books, and staff confirm it", async ({ page, br
   await page.getByLabel("Password").fill("pass1234");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
-  await book(page, "A 101 (4 seats)", "14:00", "1 hour");
+  await book(page, "A 101", "14:00", "1 hour");
   await expect(page.getByRole("form").getByRole("status")).toContainText("Room booked");
 
   const staff = await (await browser.newContext()).newPage();

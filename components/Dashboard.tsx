@@ -38,7 +38,7 @@ export function Dashboard() {
   const sorted = bookings.data?.toSorted((a, b) => a.start.localeCompare(b.start));
 
   return (
-    <div className="mt-8 grid items-start gap-6 lg:grid-cols-[1.25fr_1fr] lg:gap-8">
+    <div className="mt-8 grid items-start gap-6 lg:grid-cols-[1.7fr_1fr] lg:gap-8">
       <div className="min-w-0 space-y-4">
         {rooms.isError && <Alert tone="bad">The room list did not load. {rooms.error.message}</Alert>}
         <BookingForm

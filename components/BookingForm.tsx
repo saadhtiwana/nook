@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { formatSlot } from "@/lib/dates";
+import { formatSlot, toDateValue } from "@/lib/dates";
 import type { BookingInput, Room } from "@/lib/normalize";
 import { Alert } from "./Alert";
+import { DatePicker } from "./DatePicker";
+import { RoomImage } from "./RoomImage";
 
 type Props = {
   rooms: Room[];
@@ -27,11 +29,10 @@ const LENGTHS = [
   { minutes: 180, label: "3 hours" },
 ];
 
-/** A date input needs the local date, which toISOString does not give. */
 function localDate(daysFromNow: number) {
   const date = new Date();
   date.setDate(date.getDate() + daysFromNow);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  return toDateValue(date);
 }
 
 export function BookingForm({ rooms, initialRoomId = "", pending, booked, error, onSubmit, onDismiss }: Props) {
@@ -42,6 +43,8 @@ export function BookingForm({ rooms, initialRoomId = "", pending, booked, error,
   const [submitted, setSubmitted] = useState(false);
 
   const room = rooms.find(({ id }) => id === roomId);
+  // The room the visitor came from goes first, so it is in view without scrolling.
+  const listed = rooms.toSorted((a, b) => Number(b.id === initialRoomId) - Number(a.id === initialRoomId));
   const isPast = (value: string) => date !== "" && new Date(`${date}T${value}`) <= new Date();
   const start = date && hour && !isPast(hour) ? new Date(`${date}T${hour}`) : null;
   const end = start && new Date(start.getTime() + minutes * 60_000);
@@ -79,48 +82,43 @@ export function BookingForm({ rooms, initialRoomId = "", pending, booked, error,
     <form onSubmit={handleSubmit} noValidate aria-label="Book a room" className="card">
       <h2 className="text-xl">New booking</h2>
       <fieldset disabled={pending} className="mt-6 min-w-0 space-y-6">
-        <div className="grid gap-x-4 gap-y-6 sm:grid-cols-2">
-          <div>
-            <label htmlFor="room" className="text-sm font-medium">
-              Room
-            </label>
-            <select
-              id="room"
-              value={room ? roomId : ""}
-              onChange={(event) => change(() => setRoomId(event.target.value))}
-              aria-invalid={Boolean(missing && missing.room)}
-              aria-describedby="room-problem"
-              className="field"
-            >
-              <option value="" disabled>
-                Select a room
-              </option>
-              {rooms.map((option) => (
-                <option key={option.id} value={option.id} disabled={option.available === false}>
-                  {option.name}
-                  {option.available === false ? " (unavailable)" : option.capacity !== null && ` (${option.capacity} seats)`}
-                </option>
+        <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+          <fieldset aria-describedby="room-problem" className="min-w-0">
+            <legend className="mb-2 text-sm font-medium">Room</legend>
+            <div className="h-72 divide-y divide-rule overflow-y-auto rounded-xl border border-rule">
+              {listed.map((option) => (
+                <label
+                  key={option.id}
+                  className="relative flex cursor-pointer items-center gap-3 p-2.5 hover:bg-mist has-checked:bg-sky has-disabled:pointer-events-none has-disabled:text-slate has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-blue"
+                >
+                  <input
+                    type="radio"
+                    name="room"
+                    checked={roomId === option.id}
+                    onChange={() => change(() => setRoomId(option.id))}
+                    disabled={option.available === false}
+                    className="peer sr-only"
+                  />
+                  <RoomImage room={option} sizes="56px" className="size-14 rounded-lg" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{option.name}</span>
+                    <span className="block text-sm text-slate">
+                      {option.available === false ? "Unavailable" : option.capacity !== null && `${option.capacity} seats`}
+                    </span>
+                  </span>
+                  <svg viewBox="0 0 20 20" className="mr-1 hidden size-5 shrink-0 fill-none stroke-blue stroke-2 peer-checked:block" aria-hidden="true">
+                    <path d="M4.5 10.5l3.5 3.5 7.5-8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </label>
               ))}
-            </select>
+            </div>
             {missing && problem("room-problem", missing.room)}
-          </div>
-          <div>
-            <label htmlFor="date" className="text-sm font-medium">
-              Date
-            </label>
-            <input
-              id="date"
-              type="date"
-              min={localDate(0)}
-              max={localDate(DAYS_AHEAD)}
-              value={date}
-              onChange={(event) => change(() => setDate(event.target.value))}
-              aria-invalid={Boolean(missing && missing.date)}
-              aria-describedby="date-problem"
-              className="field"
-            />
+          </fieldset>
+          <fieldset aria-describedby="date-problem" className="min-w-0">
+            <legend className="sr-only">Date</legend>
+            <DatePicker value={date} min={localDate(0)} max={localDate(DAYS_AHEAD)} onChange={(value) => change(() => setDate(value))} />
             {missing && problem("date-problem", missing.date)}
-          </div>
+          </fieldset>
         </div>
 
         <fieldset aria-describedby="hour-problem">

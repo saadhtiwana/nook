@@ -62,6 +62,11 @@
   @apply flex h-11 cursor-pointer items-center justify-center rounded-lg border border-rule bg-white px-2 text-[0.9375rem] font-medium hover:border-ink peer-checked:border-blue peer-checked:bg-blue peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue peer-disabled:pointer-events-none peer-disabled:bg-mist peer-disabled:text-slate peer-disabled:line-through;
 }
 
+/* A day in the calendar. Used like "choice". */
+@utility day {
+  @apply mx-auto flex size-10 cursor-pointer items-center justify-center rounded-full text-[0.9375rem] font-medium tabular-nums hover:bg-mist peer-checked:bg-blue peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-blue peer-disabled:pointer-events-none peer-disabled:font-normal peer-disabled:text-slate/50;
+}
+
 @utility link {
   @apply font-medium text-blue underline-offset-4 hover:underline;
 }

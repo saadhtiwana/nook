@@ -7,3 +7,8 @@ export function formatSlot(start: string, end: string) {
   if (isNaN(+from) || isNaN(+to)) return "Time not given";
   return `${day.format(from)}, ${time.format(from)} to ${time.format(to)}`;
 }
+
+/** yyyy-mm-dd in the visitor's own time zone, which toISOString does not give. */
+export function toDateValue(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
