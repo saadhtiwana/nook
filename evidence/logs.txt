@@ -1,0 +1,16 @@
+$ curl -i -H "x-correlation-id: exam-FA23-BCS-046" http://localhost:3100/api/health
+HTTP/1.1 200 OK
+x-correlation-id: exam-FA23-BCS-046
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+cache-control: no-store
+content-type: application/json
+Date: Tue, 29 Dec 2026 15:44:45 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"status":"ok","uptime":49.401022166,"timestamp":"2026-12-29T15:44:45.130Z","dependencies":{"api":"up"}}
+
+Server log lines for that request:
+{"level":"info","time":"2026-12-29T15:44:45.127Z","service":"nook-web","correlationId":"exam-FA23-BCS-046","method":"GET","path":"/api/health","msg":"request received"}
+{"level":"info","time":"2026-12-29T15:44:45.130Z","service":"nook-web","correlationId":"exam-FA23-BCS-046","status":200,"api":"up","durationMs":2,"msg":"health checked"}

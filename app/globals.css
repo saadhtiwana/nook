@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-ink: #101828;
+  --color-slate: #566072;
+  --color-rule: #dfe3e9;
+  --color-mist: #f5f6f8;
+  --color-blue: #1f4fd8;
+  --color-navy: #183fae;
+  --color-sky: #eef3ff;
+  --color-green: #12693f;
+  --color-green-tint: #e9f6ef;
+  --color-red: #b3261e;
+  --color-red-tint: #fdeeec;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-white font-sans text-base text-ink antialiased;
+  }
+  h1,
+  h2 {
+    @apply font-semibold tracking-tight text-balance;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-blue;
+  }
+  button:not(:disabled) {
+    @apply cursor-pointer;
+  }
+}
+
+@utility page {
+  @apply mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 sm:py-12;
+}
+
+@utility card {
+  @apply rounded-2xl border border-rule bg-white p-5 sm:p-7;
+}
+
+@utility field {
+  @apply mt-1.5 block h-12 w-full min-w-0 rounded-lg border border-[#8b94a4] bg-white px-3.5 text-base font-normal text-ink placeholder:text-slate focus:border-blue focus:ring-1 focus:ring-blue focus:outline-none aria-invalid:border-red;
+}
+
+@utility button {
+  @apply inline-flex h-12 items-center justify-center rounded-lg bg-blue px-5 font-semibold whitespace-nowrap text-white transition-colors hover:bg-navy disabled:pointer-events-none disabled:opacity-60;
+}
+
+@utility button-quiet {
+  @apply border border-rule bg-white text-ink hover:bg-mist;
+}
+
+@utility button-small {
+  @apply h-10 px-4 text-[0.9375rem];
+}
+
+/* The visible half of a radio button. Sits next to an sr-only input with the "peer" class. */
+@utility choice {
+  @apply flex h-11 cursor-pointer items-center justify-center rounded-lg border border-rule bg-white px-2 text-[0.9375rem] font-medium hover:border-ink peer-checked:border-blue peer-checked:bg-blue peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue peer-disabled:pointer-events-none peer-disabled:bg-mist peer-disabled:text-slate peer-disabled:line-through;
+}
+
+@utility link {
+  @apply font-medium text-blue underline-offset-4 hover:underline;
+}
