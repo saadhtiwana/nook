@@ -65,8 +65,13 @@ test("roles are enforced and status only moves forward", async () => {
   assert.equal((await move("confirmed", student)).status, 403);
   assert.equal((await move("confirmed", "forged.token.here")).status, 401);
   assert.equal((await call("GET", "/bookings", { token: student })).status, 403);
-  assert.equal((await call("POST", "/bookings", { token: staff, body: slot(17, 18) })).status, 201);
-  assert.equal((await call("GET", "/bookings/mine", { token: staff })).data[0].status, "confirmed", "a teacher's own booking needs no confirming");
+  assert.equal((await call("POST", "/bookings", { token: staff, body: slot(17, 18) })).status, 403);
+  assert.equal((await call("GET", "/bookings/mine", { token: staff })).status, 403);
+  const admin = await login("admin", "admin123");
+  assert.equal((await call("POST", "/bookings", { token: admin, body: slot(17, 18) })).status, 403);
+  assert.equal((await call("GET", "/bookings", { token: admin })).status, 403);
+  assert.equal((await move("confirmed", admin)).status, 403);
+  assert.equal((await call("DELETE", `/bookings/${id}`, { token: admin })).status, 403);
   assert.equal((await move("confirmed")).status, 200);
   assert.equal((await move("pending")).status, 409);
   assert.equal((await move("confirmed")).message, "This booking is already confirmed");

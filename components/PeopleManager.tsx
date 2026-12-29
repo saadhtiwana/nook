@@ -5,13 +5,13 @@ import { useSession } from "next-auth/react";
 import { useState } from "react";
 import { request } from "@/lib/client";
 import type { Person } from "@/lib/normalize";
-import { EVERYONE, ROLE_NAMES, type Role } from "@/lib/roles";
+import { ROLE_NAMES, type Role } from "@/lib/roles";
 import { Alert } from "./Alert";
 import { Segments } from "./Segments";
 import { RowsSkeleton } from "./Skeleton";
 
 const PEOPLE = ["people"];
-const OPTIONS = EVERYONE.map((role) => ({ value: role, label: ROLE_NAMES[role] }));
+const OPTIONS = (["student", "staff", "admin"] as const).map((role) => ({ value: role, label: ROLE_NAMES[role] }));
 
 export function PeopleManager() {
   const queryClient = useQueryClient();

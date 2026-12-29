@@ -4,6 +4,8 @@ Campus study room booking. Next.js frontend for the Campus Resource Booking Serv
 
 Malik Saad Hayat, FA23-BCS-046
 
+Live site: https://nook-campus.vercel.app
+
 The repository has two parts: the Next.js frontend in the root, and the API it talks to in `backend/`.
 
 ## Run it
@@ -23,8 +25,8 @@ Without `DATABASE_URL` the API runs on Postgres in memory (PGlite) and starts em
 | Role | Test account | Can do |
 | --- | --- | --- |
 | Student | `student1` / `pass1234` | Book a room (a teacher confirms it) and cancel their own bookings |
-| Teacher (`staff` in the API) | `staff1` / `pass1234` | Book without waiting, and confirm, complete or cancel any booking |
-| Admin | `admin` / `admin123` | Everything a teacher can, plus add, edit, close and delete rooms, and change anyone's role |
+| Teacher (`staff` in the API) | `staff1` / `pass1234` | See everyone's bookings, and confirm, complete or cancel them |
+| Admin | `admin` / `admin123` | Add, edit, close and delete rooms, and change anyone's role |
 
 New accounts can be made on `/signup` and are always students. These passwords are public, so they suit a demo only.
 
@@ -59,7 +61,7 @@ captured locally.
 Everything is under `/api/v1`. It follows the endpoint table in the exam, plus these additions:
 
 - `POST /auth/register` and `GET /health`
-- `GET /bookings` for teachers and admins, and `DELETE /bookings/:id` to cancel
+- `GET /bookings` for staff, and `DELETE /bookings/:id` to cancel
 - `POST /resources`, `PATCH /resources/:id` and `DELETE /resources/:id` for admins
 - `GET /users` and `PATCH /users/:id/role` for admins
 

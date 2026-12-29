@@ -9,7 +9,6 @@ if (DATABASE_URL && !process.env.JWT_SECRET) throw new Error("JWT_SECRET is not 
 const SECRET = process.env.JWT_SECRET ?? randomBytes(32);
 
 const ROLES = ["student", "staff", "admin"]; // Teachers have the staff role.
-const TEAM = ["staff", "admin"];
 const STATUSES = ["pending", "confirmed", "completed"];
 const TOKEN_HOURS = 24 * 30; // As long as the frontend's own session.
 const MAX_BOOKING_HOURS = 3;
@@ -236,13 +235,13 @@ export async function start(port = PORT) {
     ["GET", "/bookings/mine", async ({ user }) => {
       const { rows } = await db.query(`${BOOKING_ROWS} where b.user_id = $1 order by b.start_time`, [user.id]);
       return [200, { data: rows.map(publicBooking) }];
-    }, ROLES],
+    }, ["student"]],
 
     // shortcut: returns the 200 latest bookings, add paging when there are more
     ["GET", "/bookings", async () => {
       const { rows } = await db.query(`${BOOKING_ROWS} order by b.start_time desc limit 200`, []);
       return [200, { data: rows.map(publicBooking) }];
-    }, TEAM],
+    }, ["staff"]],
 
     ["POST", "/bookings", async ({ body, user }) => {
       const [start, end] = [new Date(body.startTime), new Date(body.endTime)];
@@ -255,29 +254,27 @@ export async function start(port = PORT) {
       if (end - start > MAX_BOOKING_HOURS * 3_600_000) fail(422, `A booking can last up to ${MAX_BOOKING_HOURS} hours`);
       if (start < new Date()) fail(422, "Start time has already passed");
       const { rows } = await db
-        .query("insert into bookings (user_id, resource_id, start_time, end_time, status) values ($1, $2, $3, $4, $5) returning id", [
+        .query("insert into bookings (user_id, resource_id, start_time, end_time) values ($1, $2, $3, $4) returning id", [
           user.id,
           body.resourceId,
           start.toISOString(),
           end.toISOString(),
-          // Teachers and admins are the ones who confirm, so their own bookings need no second step.
-          user.role === "student" ? "pending" : "confirmed",
         ])
         .catch((err) => (err.code === "23P01" ? fail(409, "Time slot overlaps with an existing booking") : Promise.reject(err)));
       const booking = await db.query(`${BOOKING_ROWS} where b.id = $1`, [rows[0].id]);
       return [201, publicBooking(booking.rows[0])];
-    }, ROLES],
+    }, ["student"]],
 
     ["DELETE", "/bookings/:id", async ({ id, user }) => {
       // Students reach only their own bookings. To them, anyone else's does not exist.
       const mine = "from bookings where id = $1 and (user_id = $2 or $3)";
-      const values = [id, user.id, TEAM.includes(user.role)];
+      const values = [id, user.id, user.role === "staff"];
       if (!isId(id)) fail(404, "Booking not found");
       const { rows } = await db.query(`delete ${mine} and status <> 'completed' and start_time > now() returning id`, values);
       if (rows[0]) return [200, { id }];
       const { rows: kept } = await db.query(`select id ${mine}`, values);
       return kept[0] ? fail(409, "A booking can only be cancelled before it starts") : fail(404, "Booking not found");
-    }, ROLES],
+    }, ["student", "staff"]],
 
     ["PATCH", "/bookings/:id/status", async ({ id, body }) => {
       if (!STATUSES.includes(body.status)) fail(422, `Status must be one of ${STATUSES.join(", ")}`);
@@ -293,7 +290,7 @@ export async function start(port = PORT) {
         fail(409, current === body.status ? `This booking is already ${current}` : `A ${current} booking cannot go back to ${body.status}`);
       }
       return [200, publicBooking(await load())];
-    }, TEAM],
+    }, ["staff"]],
   ].map(([method, path, run, roles]) => ({
     method,
     pattern: new RegExp(`^/api/v1${path.replace(":id", "(?<id>[^/]+)")}$`),

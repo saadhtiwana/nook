@@ -1,10 +1,9 @@
 import type { NextRequest } from "next/server";
 import { toApiBooking, toBooking, toBookings } from "@/lib/normalize";
 import { proxy } from "@/lib/proxy";
-import { EVERYONE } from "@/lib/roles";
 
 export function GET(req: NextRequest) {
-  return proxy(req, { path: "/bookings/mine", roles: EVERYONE, map: toBookings });
+  return proxy(req, { path: "/bookings/mine", roles: ["student"], map: toBookings });
 }
 
 export async function POST(req: NextRequest) {
@@ -13,7 +12,7 @@ export async function POST(req: NextRequest) {
     path: "/bookings",
     method: "POST",
     body: toApiBooking(input),
-    roles: EVERYONE,
+    roles: ["student"],
     map: toBooking,
   });
 }

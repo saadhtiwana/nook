@@ -118,7 +118,13 @@ test("an admin adds, edits and deletes a room, and makes a student a teacher", a
   await visitor.goto("/login");
   await logIn(visitor, "new.teacher");
   await expect(visitor).toHaveURL(/\/staff/);
-  await visitor.goto("/admin");
-  await expect(visitor).toHaveURL(/\/forbidden/);
+  for (const path of ["/dashboard", "/admin"]) {
+    await visitor.goto(path);
+    await expect(visitor).toHaveURL(/\/forbidden/);
+  }
+  expect((await visitor.request.post("/api/bookings", { data: {} })).status()).toBe(403);
+  await page.goto("/staff");
+  await expect(page).toHaveURL(/\/forbidden/);
+  expect((await page.request.get("/api/staff/bookings")).status()).toBe(403);
   expect((await visitor.request.post("/api/admin/rooms", { data: { name: "X", location: "X", capacity: 1 } })).status()).toBe(403);
 });
