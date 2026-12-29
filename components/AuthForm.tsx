@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { request } from "@/lib/client";
+import { HOME } from "@/lib/roles";
 import { Alert } from "./Alert";
 
 const copy = {
@@ -41,7 +42,7 @@ export function AuthForm({ mode, callbackUrl }: { mode: "login" | "signup"; call
         );
       }
       const session = await getSession();
-      window.location.assign(safePath(callbackUrl) ?? (session?.user.role === "staff" ? "/staff" : "/dashboard"));
+      window.location.assign(safePath(callbackUrl) ?? HOME[session?.user.role ?? "student"]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
       setPending(false);
@@ -51,7 +52,7 @@ export function AuthForm({ mode, callbackUrl }: { mode: "login" | "signup"; call
   return (
     <div className="grid flex-1 lg:grid-cols-2">
       <div className="flex items-center px-4 py-12 sm:px-8">
-        <div className="mx-auto w-full max-w-sm">
+        <div className="rise mx-auto w-full max-w-sm">
           <h1 className="text-3xl">{text.title}</h1>
           <p className="mt-2 text-slate">{text.intro}</p>
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">
@@ -85,8 +86,8 @@ export function AuthForm({ mode, callbackUrl }: { mode: "login" | "signup"; call
                 </p>
               )}
             </div>
-            {error && <Alert tone="bad">{error}</Alert>}
-            <button className="button w-full" disabled={pending}>
+            {error && <Alert>{error}</Alert>}
+            <button className="button w-full" disabled={pending} aria-busy={pending}>
               {pending ? text.busy : text.action}
             </button>
           </form>

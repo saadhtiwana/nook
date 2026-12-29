@@ -7,8 +7,8 @@ export const dynamic = "force-static";
 
 export default function ForbiddenPage() {
   return (
-    <Notice title="Staff only">
-      <p>Your account cannot open this page. Log in with a staff account to continue.</p>
+    <Notice title="You cannot open this page">
+      <p>Your account does not have access. Log in with a different one to continue.</p>
       <Link href="/login" className="button">
         Log in
       </Link>

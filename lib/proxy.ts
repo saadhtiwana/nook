@@ -4,29 +4,31 @@ import { NextResponse, type NextRequest } from "next/server";
 import { apiFetch } from "./api";
 import { logger } from "./logger";
 import { toErrorMessage } from "./normalize";
+import type { Role } from "./roles";
 
 type ProxyOptions = {
   path: string;
   method?: string;
   body?: unknown;
-  requireRole?: "student" | "staff";
+  /** Who may do this. Left out for public data. */
+  roles?: Role[];
   map: (body: unknown) => unknown;
 };
 
 /** Forwards a request to the API with the caller's token. API error statuses and messages pass through. */
 export async function proxy(req: NextRequest, options: ProxyOptions) {
-  const { path, method = "GET", body, requireRole, map } = options;
+  const { path, method = "GET", body, roles, map } = options;
   const correlationId = req.headers.get("x-correlation-id");
   const log = logger.child({ correlationId });
 
-  const session = requireRole ? await getToken({ req }) : null;
-  if (requireRole && !session) {
+  const session = roles ? await getToken({ req }) : null;
+  if (roles && !session) {
     log.warn({ path }, "rejected: not logged in");
     return NextResponse.json({ message: "Log in to continue." }, { status: 401 });
   }
-  if (requireRole && session?.role !== requireRole) {
-    log.warn({ path, role: session?.role }, "rejected: wrong role");
-    return NextResponse.json({ message: `Only ${requireRole} accounts can do this.` }, { status: 403 });
+  if (roles && session && !roles.includes(session.role)) {
+    log.warn({ path, role: session.role }, "rejected: wrong role");
+    return NextResponse.json({ message: "Your account cannot do this." }, { status: 403 });
   }
 
   const startedAt = Date.now();

@@ -11,10 +11,9 @@
   --color-navy: #183fae;
   --color-sky: #eef3ff;
   --color-green: #12693f;
-  --color-green-tint: #e9f6ef;
   --color-red: #b3261e;
-  --color-red-tint: #fdeeec;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-sans: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -42,31 +41,128 @@
 }
 
 @utility field {
-  @apply mt-1.5 block h-12 w-full min-w-0 rounded-lg border border-[#8b94a4] bg-white px-3.5 text-base font-normal text-ink placeholder:text-slate focus:border-blue focus:ring-1 focus:ring-blue focus:outline-none aria-invalid:border-red;
+  @apply mt-1.5 block h-11 w-full min-w-0 rounded-[0.625rem] border border-[#8b94a4] bg-white px-3.5 text-base font-normal text-ink transition-[border-color,box-shadow] duration-150 placeholder:text-slate focus:border-blue focus:ring-1 focus:ring-blue focus:outline-none aria-invalid:border-red;
 }
 
 @utility button {
-  @apply inline-flex h-12 items-center justify-center rounded-lg bg-blue px-5 font-semibold whitespace-nowrap text-white transition-colors hover:bg-navy disabled:pointer-events-none disabled:opacity-60;
+  @apply inline-flex h-11 items-center justify-center rounded-[0.625rem] bg-blue px-5 text-[0.9375rem] font-semibold whitespace-nowrap text-white transition duration-150 hover:bg-navy active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60 motion-reduce:transform-none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(16 24 40 / 0.2);
 }
 
 @utility button-quiet {
-  @apply border border-rule bg-white text-ink hover:bg-mist;
+  @apply bg-white text-ink hover:bg-mist;
+  box-shadow: 0 0 0 1px rgb(16 24 40 / 0.14), 0 1px 2px rgb(16 24 40 / 0.08);
+}
+
+@utility button-danger {
+  @apply bg-red hover:bg-[#8f1d17];
 }
 
 @utility button-small {
-  @apply h-10 px-4 text-[0.9375rem];
+  @apply h-9 rounded-lg px-3.5 text-sm;
 }
 
 /* The visible half of a radio button. Sits next to an sr-only input with the "peer" class. */
 @utility choice {
-  @apply flex h-11 cursor-pointer items-center justify-center rounded-lg border border-rule bg-white px-2 text-[0.9375rem] font-medium hover:border-ink peer-checked:border-blue peer-checked:bg-blue peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue peer-disabled:pointer-events-none peer-disabled:bg-mist peer-disabled:text-slate peer-disabled:line-through;
+  @apply flex h-10 cursor-pointer items-center justify-center rounded-lg bg-mist px-2 text-[0.9375rem] font-medium transition duration-150 hover:bg-rule active:scale-[0.97] peer-checked:bg-blue peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue peer-disabled:pointer-events-none peer-disabled:bg-transparent peer-disabled:font-normal peer-disabled:text-slate/60;
+}
+
+/* The raised part of a segmented control. */
+@utility segment-marker {
+  @apply absolute inset-y-0 left-0 rounded-md bg-white transition-transform duration-300 ease-smooth motion-reduce:transition-none;
+  box-shadow: 0 0 0 1px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.16);
 }
 
 /* A day in the calendar. Used like "choice". */
 @utility day {
-  @apply mx-auto flex size-10 cursor-pointer items-center justify-center rounded-full text-[0.9375rem] font-medium tabular-nums hover:bg-mist peer-checked:bg-blue peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-blue peer-disabled:pointer-events-none peer-disabled:font-normal peer-disabled:text-slate/50;
+  @apply mx-auto flex size-10 cursor-pointer items-center justify-center rounded-lg text-[0.9375rem] font-medium tabular-nums transition duration-150 hover:bg-mist active:scale-90 peer-checked:bg-blue peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-blue peer-disabled:pointer-events-none peer-disabled:font-normal peer-disabled:text-slate/60;
 }
 
 @utility link {
   @apply font-medium text-blue underline-offset-4 hover:underline;
+}
+
+/* An on and off switch, drawn on a real checkbox. */
+@utility switch {
+  @apply relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-[#b9c0cb] transition-colors duration-200 checked:bg-blue;
+  &::before {
+    @apply absolute top-0.5 left-0.5 size-5 rounded-full bg-white transition-transform duration-200 ease-smooth;
+    content: "";
+    box-shadow: 0 1px 2px rgb(16 24 40 / 0.3);
+  }
+  &:checked::before {
+    transform: translateX(1rem);
+  }
+}
+
+@utility skeleton {
+  @apply rounded-lg bg-[#eceef2];
+  animation: breathe 1.4s ease-in-out infinite;
+}
+
+@utility fade {
+  animation: fade 0.25s ease-out backwards;
+}
+
+@utility rise {
+  animation: rise 0.45s var(--ease-smooth) backwards;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.5;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.625rem);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* A button that is waiting for an answer. */
+button[aria-busy="true"]::before {
+  width: 1em;
+  height: 1em;
+  margin-right: 0.5em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  content: "";
+  animation: spin 0.7s linear infinite;
+}
+
+/* Only named rows move in a view transition. The rest of the page changes at once and stays clickable. */
+:root {
+  view-transition-name: none;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*) {
+  animation-duration: 0.32s;
+  animation-timing-function: var(--ease-smooth);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

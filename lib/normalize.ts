@@ -1,5 +1,7 @@
 // The only file that knows the API's field names. Everything else uses the types below.
 
+import type { Role } from "./roles";
+
 type Raw = Record<string, unknown>;
 
 export type Room = {
@@ -29,6 +31,8 @@ export type Booking = {
 };
 
 export type BookingInput = { roomId: string; start: string; end: string };
+
+export type Person = { id: string; username: string; role: Role };
 
 export const STATUSES = ["pending", "confirmed", "completed"] as const;
 
@@ -101,6 +105,21 @@ export function toBookings(body: unknown): Booking[] {
 export function toApiBooking(body: unknown) {
   const raw = asRaw(body);
   return { resourceId: raw.roomId, startTime: raw.start, endTime: raw.end };
+}
+
+export function toApiRoom(body: unknown) {
+  const { name, location, capacity, description, available } = asRaw(body);
+  return { name, location, capacity, description, available };
+}
+
+export function toPerson(body: unknown): Person {
+  const raw = asRaw(unwrap(body));
+  return { id: text(pick(raw, "id", "_id")), username: text(raw.username), role: raw.role as Role };
+}
+
+export function toPeople(body: unknown): Person[] {
+  const list = unwrap(body);
+  return Array.isArray(list) ? list.map(toPerson) : [];
 }
 
 export function toErrorMessage(body: unknown, fallback: string): string {

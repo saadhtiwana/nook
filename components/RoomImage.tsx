@@ -11,7 +11,7 @@ export function RoomImage({ room, sizes, className = "", priority }: Props) {
   const seats = Math.min(12, Math.max(2, Math.ceil((room.capacity ?? 4) / 2) * 2));
   const hash = [...room.id].reduce((sum, char) => sum + char.charCodeAt(0), 0);
   return (
-    <span className={`block shrink-0 overflow-hidden bg-mist ${room.available === false ? "opacity-60 grayscale" : ""} ${className}`}>
+    <span className={`block shrink-0 overflow-hidden bg-mist ${room.available === false ? "grayscale [&>img]:opacity-50" : ""} ${className}`}>
       <Image
         src={`/rooms/${colors[hash % colors.length]}-${seats}.webp`}
         alt=""

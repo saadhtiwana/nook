@@ -35,7 +35,7 @@ export default async function RoomPage({ params }: Props) {
       <Link href="/resources" className="link">
         All rooms
       </Link>
-      <article className="mt-5 grid gap-x-12 gap-y-6 md:grid-cols-[1.2fr_1fr] md:items-center">
+      <article className="rise mt-5 grid gap-x-12 gap-y-6 md:grid-cols-[1.2fr_1fr] md:items-center">
         <RoomImage room={room} priority sizes="(min-width: 768px) 560px, 92vw" className="rounded-2xl" />
         <div>
           <Availability available={room.available} />

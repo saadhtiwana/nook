@@ -6,16 +6,19 @@ import type { BookingInput, Room } from "@/lib/normalize";
 import { Alert } from "./Alert";
 import { DatePicker } from "./DatePicker";
 import { RoomImage } from "./RoomImage";
+import { Segments } from "./Segments";
 
 type Props = {
-  rooms: Room[];
+  rooms?: Room[];
   initialRoomId?: string;
+  loading?: boolean;
   pending?: boolean;
-  booked?: boolean;
   error?: Error | null;
+  /** The booking just made. It is named beside the button until the form changes. */
+  booked?: BookingInput | null;
   /** Call onBooked once the API has accepted the booking. */
   onSubmit: (input: BookingInput, onBooked: () => void) => void;
-  /** Called when the visitor changes the form after a success or an error. */
+  /** Called when the visitor changes the form after a result. */
   onDismiss?: () => void;
 };
 
@@ -23,10 +26,10 @@ const DAYS_AHEAD = 60;
 // shortcut: rooms start on the hour from 08:00 to 19:00, change these if the API publishes opening hours
 const HOURS = Array.from({ length: 12 }, (_, i) => `${String(i + 8).padStart(2, "0")}:00`);
 const LENGTHS = [
-  { minutes: 30, label: "30 min" },
-  { minutes: 60, label: "1 hour" },
-  { minutes: 120, label: "2 hours" },
-  { minutes: 180, label: "3 hours" },
+  { value: "30", label: "30 min" },
+  { value: "60", label: "1 hour" },
+  { value: "120", label: "2 hours" },
+  { value: "180", label: "3 hours" },
 ];
 
 function localDate(daysFromNow: number) {
@@ -35,19 +38,20 @@ function localDate(daysFromNow: number) {
   return toDateValue(date);
 }
 
-export function BookingForm({ rooms, initialRoomId = "", pending, booked, error, onSubmit, onDismiss }: Props) {
+export function BookingForm({ rooms = [], loading, initialRoomId = "", pending, error, booked, onSubmit, onDismiss }: Props) {
   const [roomId, setRoomId] = useState(initialRoomId);
   const [date, setDate] = useState("");
   const [hour, setHour] = useState("");
-  const [minutes, setMinutes] = useState(60);
+  const [minutes, setMinutes] = useState("60");
   const [submitted, setSubmitted] = useState(false);
 
   const room = rooms.find(({ id }) => id === roomId);
   // The room the visitor came from goes first, so it is in view without scrolling.
   const listed = rooms.toSorted((a, b) => Number(b.id === initialRoomId) - Number(a.id === initialRoomId));
+  const bookedRoom = booked && rooms.find(({ id }) => id === booked.roomId);
   const isPast = (value: string) => date !== "" && new Date(`${date}T${value}`) <= new Date();
   const start = date && hour && !isPast(hour) ? new Date(`${date}T${hour}`) : null;
-  const end = start && new Date(start.getTime() + minutes * 60_000);
+  const end = start && new Date(start.getTime() + Number(minutes) * 60_000);
 
   const missing = submitted && {
     room: !room && "Choose a room",
@@ -85,11 +89,18 @@ export function BookingForm({ rooms, initialRoomId = "", pending, booked, error,
         <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
           <fieldset aria-describedby="room-problem" className="min-w-0">
             <legend className="mb-2 text-sm font-medium">Room</legend>
-            <div className="h-72 divide-y divide-rule overflow-y-auto rounded-xl border border-rule">
+            <div className="h-80 divide-y divide-rule overflow-y-auto rounded-xl border border-rule">
+              {loading &&
+                Array.from({ length: 4 }, (_, i) => (
+                  <div key={i} className="flex items-center gap-3 p-2.5">
+                    <div className="skeleton size-14" />
+                    <div className="skeleton h-4 w-24" />
+                  </div>
+                ))}
               {listed.map((option) => (
                 <label
                   key={option.id}
-                  className="relative flex cursor-pointer items-center gap-3 p-2.5 hover:bg-mist has-checked:bg-sky has-disabled:pointer-events-none has-disabled:text-slate has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-blue"
+                  className="relative flex cursor-pointer items-center gap-3 p-2.5 transition-colors duration-150 hover:bg-mist has-checked:bg-sky has-disabled:pointer-events-none has-disabled:text-slate has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-blue"
                 >
                   <input
                     type="radio"
@@ -115,7 +126,7 @@ export function BookingForm({ rooms, initialRoomId = "", pending, booked, error,
             {missing && problem("room-problem", missing.room)}
           </fieldset>
           <fieldset aria-describedby="date-problem" className="min-w-0">
-            <legend className="sr-only">Date</legend>
+            <legend className="mb-1 text-sm font-medium">Date</legend>
             <DatePicker value={date} min={localDate(0)} max={localDate(DAYS_AHEAD)} onChange={(value) => change(() => setDate(value))} />
             {missing && problem("date-problem", missing.date)}
           </fieldset>
@@ -141,37 +152,33 @@ export function BookingForm({ rooms, initialRoomId = "", pending, booked, error,
           {missing && problem("hour-problem", missing.hour)}
         </fieldset>
 
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">Length</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {LENGTHS.map((option) => (
-              <label key={option.minutes} className="relative">
-                <input
-                  type="radio"
-                  name="minutes"
-                  checked={minutes === option.minutes}
-                  onChange={() => change(() => setMinutes(option.minutes))}
-                  className="peer sr-only"
-                />
-                <span className="choice">{option.label}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <div>
+          <p aria-hidden="true" className="mb-2 text-sm font-medium">
+            Length
+          </p>
+          <Segments label="Length" options={LENGTHS} value={minutes} onChange={(value) => change(() => setMinutes(value))} />
+        </div>
       </fieldset>
 
-      <div className="mt-7 space-y-4 border-t border-rule pt-6">
-        {error && <Alert tone="bad">{error.message}</Alert>}
-        {booked && <Alert tone="good">Room booked. It is in your list.</Alert>}
-        {room && start && end && (
-          <p>
-            <span className="font-semibold">{room.name}</span>
-            <span className="block text-slate">{formatSlot(start.toISOString(), end.toISOString())}</span>
+      <div className="mt-7 space-y-5 border-t border-rule pt-6">
+        {error && <Alert>{error.message}</Alert>}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <p role="status" className="min-w-0">
+            <span className="block font-semibold">{bookedRoom ? `${bookedRoom.name} is booked` : room ? room.name : "No room chosen"}</span>
+            <span className="block text-[0.9375rem] text-slate">
+              {booked
+                ? formatSlot(booked.start, booked.end)
+                : start && end
+                  ? formatSlot(start.toISOString(), end.toISOString())
+                  : date
+                    ? "Choose a start time"
+                    : "Choose a date and a start time"}
+            </span>
           </p>
-        )}
-        <button className="button w-full" disabled={pending}>
-          {pending ? "Booking" : "Book room"}
-        </button>
+          <button className="button px-7" disabled={pending} aria-busy={pending}>
+            Book room
+          </button>
+        </div>
       </div>
     </form>
   );

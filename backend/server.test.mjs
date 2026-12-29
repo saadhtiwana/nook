@@ -17,7 +17,7 @@ async function call(method, path, { token, body } = {}) {
   });
   return { ...(await res.json()), status: res.status };
 }
-const login = async (username) => (await call("POST", "/auth/login", { body: { username, password: "pass1234" } })).accessToken;
+const login = async (username, password = "pass1234") => (await call("POST", "/auth/login", { body: { username, password } })).accessToken;
 const at = (hour) => new Date(Date.UTC(2100, 0, 1, hour)).toISOString();
 const slot = (from, to, resourceId = "6") => ({ resourceId, startTime: at(from), endTime: at(to) });
 
@@ -65,10 +65,76 @@ test("roles are enforced and status only moves forward", async () => {
   assert.equal((await move("confirmed", student)).status, 403);
   assert.equal((await move("confirmed", "forged.token.here")).status, 401);
   assert.equal((await call("GET", "/bookings", { token: student })).status, 403);
-  assert.equal((await call("POST", "/bookings", { token: staff, body: slot(17, 18) })).status, 403);
+  assert.equal((await call("POST", "/bookings", { token: staff, body: slot(17, 18) })).status, 201);
+  assert.equal((await call("GET", "/bookings/mine", { token: staff })).data[0].status, "confirmed", "a teacher's own booking needs no confirming");
   assert.equal((await move("confirmed")).status, 200);
   assert.equal((await move("pending")).status, 409);
   assert.equal((await move("confirmed")).message, "This booking is already confirmed");
   assert.equal((await move("done")).status, 422);
   assert.equal((await call("GET", "/bookings", { token: staff })).data.find((b) => b.id === id).username, "student1");
+});
+
+test("a student can cancel only their own booking, staff can cancel any, and the slot opens again", async () => {
+  const [token, staff] = await Promise.all([login("student1"), login("staff1")]);
+  const other = (await call("POST", "/auth/register", { body: { username: "other", password: "longenough" } })).accessToken;
+  const { id } = await call("POST", "/bookings", { token, body: slot(19, 20) });
+  const cancel = (as, target = id) => call("DELETE", `/bookings/${target}`, { token: as });
+  assert.equal((await cancel(other)).status, 404);
+  assert.equal((await cancel()).status, 401);
+  assert.equal((await cancel(token)).status, 200);
+  assert.equal((await cancel(token)).status, 404);
+  assert.equal((await cancel(token, "abc")).status, 404);
+  const again = await call("POST", "/bookings", { token: other, body: slot(19, 20) });
+  assert.equal(again.status, 201);
+  await call("PATCH", `/bookings/${again.id}/status`, { token: staff, body: { status: "completed" } });
+  assert.equal((await cancel(other, again.id)).status, 409);
+});
+
+test("staff can cancel a student's booking", async () => {
+  const [token, staff] = await Promise.all([login("student1"), login("staff1")]);
+  const { id } = await call("POST", "/bookings", { token, body: slot(21, 22) });
+  assert.equal((await call("DELETE", `/bookings/${id}`, { token: staff })).status, 200);
+});
+
+test("only an admin manages rooms, and a room with bookings can be closed but not deleted", async () => {
+  const [student, staff, admin] = await Promise.all([login("student1"), login("staff1"), login("admin", "admin123")]);
+  const room = { name: "D 001", location: "Block D", capacity: 4 };
+  for (const token of [student, staff]) {
+    assert.equal((await call("POST", "/resources", { token, body: room })).status, 403);
+    assert.equal((await call("PATCH", "/resources/1", { token, body: { name: "Mine" } })).status, 403);
+    assert.equal((await call("DELETE", "/resources/1", { token })).status, 403);
+  }
+  for (const wrong of [{}, { ...room, name: " " }, { ...room, capacity: 0 }, { ...room, capacity: 2.5 }, { ...room, available: "yes" }]) {
+    assert.equal((await call("POST", "/resources", { token: admin, body: wrong })).status, 422, JSON.stringify(wrong));
+  }
+  const { id, status } = await call("POST", "/resources", { token: admin, body: room });
+  assert.equal(status, 201);
+  assert.equal((await call("POST", "/resources", { token: admin, body: room })).status, 409);
+  const edited = await call("PATCH", `/resources/${id}`, { token: admin, body: { capacity: 8 } });
+  assert.deepEqual([edited.name, edited.capacity, edited.available], ["D 001", 8, true]);
+
+  await call("POST", "/bookings", { token: student, body: slot(10, 11, id) });
+  assert.equal((await call("DELETE", `/resources/${id}`, { token: admin })).status, 409);
+  assert.equal((await call("PATCH", `/resources/${id}`, { token: admin, body: { available: false } })).status, 200);
+  assert.equal((await call("POST", "/bookings", { token: student, body: slot(12, 13, id) })).status, 422);
+
+  const spare = await call("POST", "/resources", { token: admin, body: { ...room, name: "D 002" } });
+  assert.equal((await call("DELETE", `/resources/${spare.id}`, { token: admin })).status, 200);
+  assert.equal((await call("GET", `/resources/${spare.id}`)).status, 404);
+});
+
+test("only an admin changes roles, and the change counts at once", async () => {
+  const admin = await login("admin", "admin123");
+  const { accessToken: token, user } = await call("POST", "/auth/register", { body: { username: "promoted", password: "longenough" } });
+  const setRole = (as, role, id = user.id) => call("PATCH", `/users/${id}/role`, { token: as, body: { role } });
+  assert.equal((await setRole(token, "admin")).status, 403);
+  assert.equal((await call("GET", "/users", { token })).status, 403);
+  assert.equal((await setRole(admin, "owner")).status, 422);
+  assert.equal((await setRole(admin, "staff")).status, 200);
+  assert.equal((await call("GET", "/bookings", { token })).status, 200, "works with the token from before");
+  assert.equal((await setRole(admin, "student")).status, 200);
+  assert.equal((await call("GET", "/bookings", { token })).status, 403);
+  const people = (await call("GET", "/users", { token: admin })).data;
+  assert.equal("password_hash" in people[0], false);
+  assert.equal((await setRole(admin, "student", people.find((person) => person.username === "admin").id)).status, 409);
 });

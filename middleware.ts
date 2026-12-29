@@ -1,6 +1,7 @@
 import { getToken } from "next-auth/jwt";
 import { NextResponse, type NextRequest } from "next/server";
 import { logger } from "@/lib/logger";
+import { AREAS } from "@/lib/roles";
 
 export const config = {
   runtime: "nodejs",
@@ -21,8 +22,8 @@ export async function middleware(req: NextRequest) {
     return res;
   };
 
-  const isStaffArea = /^\/staff(\/|$)/.test(pathname);
-  if (isStaffArea || /^\/dashboard(\/|$)/.test(pathname)) {
+  const area = AREAS.find(({ path }) => path.test(pathname));
+  if (area) {
     const session = await getToken({ req });
     if (!session) {
       log.warn({ path: pathname }, "redirected to login");
@@ -30,8 +31,8 @@ export async function middleware(req: NextRequest) {
       login.searchParams.set("callbackUrl", pathname + req.nextUrl.search);
       return respond(NextResponse.redirect(login));
     }
-    if (isStaffArea && session.role !== "staff") {
-      log.warn({ path: pathname, role: session.role }, "blocked: staff only");
+    if (!area.roles.includes(session.role)) {
+      log.warn({ path: pathname, role: session.role }, "blocked: wrong role");
       return respond(NextResponse.redirect(new URL("/forbidden", req.url)));
     }
   }
