@@ -3,7 +3,7 @@ import { Logo } from "./Logo";
 const links = [
   { href: "/resources", label: "Rooms" },
   { href: "/api/health", label: "Service status" },
-  { href: "https://github.com/saadhtiwana/csc337-lab-final", label: "Source code" },
+  { href: "https://github.com/saadhtiwana/nook", label: "Source code" },
 ];
 
 export function Footer() {

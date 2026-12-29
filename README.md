@@ -1,69 +1,131 @@
 # Nook
 
-Campus study room booking. Next.js frontend for the Campus Resource Booking Service. CSC337 lab final, variant 2 (study rooms and bookings).
+Book a campus study room in a minute. Students pick a room and a time, staff confirm it, and no room is ever booked twice for the same slot.
 
-Malik Saad Hayat, FA23-BCS-046
+**[Open the live site](https://nook-campus.vercel.app)**
 
-Live site: https://nook-campus.vercel.app
+![The Nook landing page](evidence/screenshots/desktop-01-home.png)
 
-The repository has two parts: the Next.js frontend in the root, and the API it talks to in `backend/`.
+## What it does
 
-## Run it
+- **Find a room.** Search by name or building, and see seats and availability.
+- **Book it.** The booking shows in your list straight away. If the slot is taken, it is removed again and the reason appears by the form.
+- **Keep track.** See what is coming up, add it to your calendar, or cancel it.
+- **Run it.** Staff confirm, complete and cancel bookings. Admins manage rooms and people.
+
+| Booking a room | Staff view |
+| --- | --- |
+| ![The booking form beside a list of bookings](evidence/screenshots/desktop-08-booked.png) | ![Bookings grouped by day, with buttons to complete or cancel](evidence/screenshots/desktop-10-staff.png) |
+
+## Try it
+
+| Role | Username | Password | Can do |
+| --- | --- | --- | --- |
+| Student | `student1` | `pass1234` | Book rooms and cancel their own bookings |
+| Teacher (`staff` in the API) | `staff1` | `pass1234` | Confirm, complete or cancel any booking |
+| Admin | `admin` | `admin123` | Add, edit, close and delete rooms, and change roles |
+
+You can also sign up. New accounts are always students.
+
+The API runs on a free server that sleeps when nobody uses it, so the first visit can take up to a minute.
+
+> [!WARNING]
+> These passwords are public and only suit a demo. The API creates these accounts when it starts, so change them in
+> `backend/server.mjs` before you run your own copy for real people.
+
+## Built with
+
+| Part | Tools |
+| --- | --- |
+| Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4 |
+| Data and login | TanStack Query, NextAuth |
+| API | Node.js HTTP server, PostgreSQL |
+| Tests | Jest, React Testing Library, Playwright, Node test runner |
+| Logs | pino, with one correlation ID per request |
+| Hosting | Vercel (frontend), Render (API and database) |
+
+## Run it on your computer
+
+You need Node.js 24.2 or newer. You do not need a database: without `DATABASE_URL`, the API uses Postgres in memory and starts empty each time.
 
 ```bash
+git clone https://github.com/saadhtiwana/nook.git
+cd nook
 npm install
 npm install --prefix backend
-cp .env.example .env.local   # then set NEXTAUTH_SECRET
-npm run api                  # the API on port 4100, in its own terminal
+cp .env.example .env.local
+```
+
+Set `NEXTAUTH_SECRET` in `.env.local` to the output of `openssl rand -base64 32`. Then start the API and the site, each in its own terminal:
+
+```bash
+npm run api
+```
+
+```bash
 npm run dev
 ```
 
-Without `DATABASE_URL` the API runs on Postgres in memory (PGlite) and starts empty each time.
+Open http://localhost:3000.
 
-## Roles
+## How it works
 
-| Role | Test account | Can do |
+```mermaid
+flowchart LR
+  B[Browser] --> N[Next.js on Vercel]
+  N -->|access token added here| A[API on Render]
+  A --> D[(PostgreSQL)]
+```
+
+- **The access token stays on the server.** The browser calls this app's route handlers, and `lib/proxy.ts` adds the token before calling the API.
+- **Roles are checked more than once.** `middleware.ts` guards the pages, the staff and admin pages and the route handlers check again, and the API reads the role from the database on every request.
+- **The database prevents double bookings.** A Postgres exclusion constraint refuses overlapping times, even when two requests arrive together.
+- **Every request can be traced.** `middleware.ts` reads or creates an `x-correlation-id`, returns it, and puts it on the log lines.
+
+[DECISIONS.md](DECISIONS.md) explains how each page is rendered and why.
+
+<details>
+<summary>API endpoints</summary>
+
+Everything is under `/api/v1`.
+
+| Method | Path | Who |
 | --- | --- | --- |
-| Student | `student1` / `pass1234` | Book a room (a teacher confirms it) and cancel their own bookings |
-| Teacher (`staff` in the API) | `staff1` / `pass1234` | See everyone's bookings, and confirm, complete or cancel them |
-| Admin | `admin` / `admin123` | Add, edit, close and delete rooms, and change anyone's role |
+| POST | `/auth/register`, `/auth/login` | Anyone |
+| GET | `/resources`, `/resources/:id` | Anyone |
+| POST | `/resources` | Admin |
+| PATCH, DELETE | `/resources/:id` | Admin |
+| GET | `/bookings/mine` | Student |
+| POST | `/bookings` | Student |
+| GET | `/bookings` | Staff |
+| PATCH | `/bookings/:id/status` | Staff |
+| DELETE | `/bookings/:id` | Student (own), staff |
+| GET | `/users` | Admin |
+| PATCH | `/users/:id/role` | Admin |
+| GET | `/health` | Anyone |
 
-New accounts can be made on `/signup` and are always students. These passwords are public, so they suit a demo only.
+</details>
 
-## Deploy
+## Tests
 
-1. API on Render: New, Blueprint, choose this repository. `render.yaml` creates the web service and its Postgres database.
-2. Frontend on Vercel: set `API_BASE_URL` (the Render address), `NEXTAUTH_URL` and `NEXTAUTH_SECRET` in the project settings.
-
-## Checks
-
-| Command | What it does |
+| Command | What it checks |
 | --- | --- |
-| `npm test` | Component and unit tests (Jest, React Testing Library) |
-| `npm run test:e2e` | Browser tests (Playwright with installed Chrome) against a production build and the API |
-| `npm run test:api` | API tests, including many bookings arriving for one slot at once |
-| `npm run lint`, `npm run typecheck` | Static checks |
+| `npm test` | Components and helpers |
+| `npm run test:e2e` | The whole app in Chrome, against a production build |
+| `npm run test:api` | The API, including many bookings for one slot at once |
+| `npm run lint`, `npm run typecheck` | Code style and types |
 
-## How it fits together
+## Deploy your own
 
-- The browser calls only this app's route handlers. They add the access token and forward the request to the API
-  (`lib/proxy.ts`). The token is never sent to page code.
-- `lib/normalize.ts` is the one place that knows the API's field names.
-- `middleware.ts` sets `x-correlation-id`, logs each request, and protects `/dashboard`, `/staff` and `/admin`. The
-  staff and admin pages and their route handlers check the role again, and the API reads it from the database each time.
-- `GET /api/health` returns 200 when the API answers and 503 when it does not.
+1. **API:** on Render, choose New, then Blueprint, and pick your copy of this repository. `render.yaml` creates the server and its database.
+2. **Frontend:** import the repository on Vercel, then set `API_BASE_URL` (your Render address), `NEXTAUTH_URL` (your site address) and `NEXTAUTH_SECRET`.
 
-Rendering choices are in [DECISIONS.md](DECISIONS.md). Test output, logs and screenshots are in `evidence/`. They were
-captured locally.
+## Contributing
 
-## API
+Issues and pull requests are welcome. Please run the commands under Tests before you open one.
 
-Everything is under `/api/v1`. It follows the endpoint table in the exam, plus these additions:
+## Licence
 
-- `POST /auth/register` and `GET /health`
-- `GET /bookings` for staff, and `DELETE /bookings/:id` to cancel
-- `POST /resources`, `PATCH /resources/:id` and `DELETE /resources/:id` for admins
-- `GET /users` and `PATCH /users/:id/role` for admins
+[MIT](LICENSE)
 
-A Postgres exclusion constraint stops two bookings of one room from
-overlapping, even when they arrive at the same moment.
+Made by Malik Saad Hayat, FA23-BCS-046, as the lab final for CSC337 Advanced Web Technologies. Test output, logs and more screenshots are in [`evidence/`](evidence), and the report is in [`submission/`](submission).
